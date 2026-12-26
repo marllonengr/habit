@@ -1,0 +1,15 @@
+node_modules/
+dist/
+work/
+.env*
+!.env.example
+*.log
+*.bundle
+*.zip
+*.local
+.wrangler/
+supabase/.temp/
+Habit-*.json
+.vscode/
+playwright-report/
+test-results/
