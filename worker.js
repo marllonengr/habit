@@ -1,13 +1,14 @@
 // Atualização transacional do shell. Nunca guardar chamadas de autenticação ou dados.
-self.addEventListener("install", (e) =>
-  e.waitUntil(
-    caches
-      .open(version)
-      .then((c) =>
-        c.addAll(files.map((path) => new Request(path, { cache: "reload" }))),
-      ),
-  ),
-);
+// O Pages redireciona /index.html. Navegações exigem uma resposta direta.
+const shell = files.map(path => path === "/index.html" ? "/" : path);
+self.addEventListener("install", e => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(version);
+    await cache.addAll(shell.map(path => new Request(path, {cache:"reload", redirect:"error"})));
+    const old = await caches.match("/index.html");
+    if (old?.redirected) await self.skipWaiting();
+  })());
+});
 self.addEventListener("message", (e) => {
   if (e.data === "activate") e.waitUntil(self.skipWaiting());
 });
@@ -24,8 +25,8 @@ self.addEventListener("activate", (e) =>
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin || e.request.method !== "GET") return;
-  const path = e.request.mode === "navigate" ? "/index.html" : url.pathname;
-  if (files.includes(path))
+  const path = e.request.mode === "navigate" ? "/" : url.pathname;
+  if (shell.includes(path))
     e.respondWith(
       caches
         .open(version)
